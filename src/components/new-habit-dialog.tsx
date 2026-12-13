@@ -51,7 +51,7 @@ export function NewHabitDialog() {
         onClick={(event) => {
           if (event.target === dialogRef.current) close();
         }}
-        className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-[1.75rem] border border-line bg-card-strong p-0 text-ink shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm"
+        className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-[1.75rem] border border-line bg-card-strong p-0 text-ink shadow-2xl backdrop:bg-slate-950/35 backdrop:backdrop-blur-md"
       >
         <form ref={formRef} action={formAction} className="flex flex-col gap-5 p-6">
           <div className="flex items-start justify-between gap-3">

@@ -1,17 +1,17 @@
 import { redirect } from "next/navigation";
 
 import { ThemeToggle } from "@/components/theme-toggle";
-import { UnlockForm } from "@/components/unlock-form";
+import { SignInForm } from "@/components/sign-in-form";
 import { FlameIcon, LockIcon } from "@/components/icons";
-import { authEnabled, isUnlocked } from "@/lib/auth";
+import { isUnlocked, userCount } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Locked · Streak" };
+export const metadata = { title: "Sign in · Streak" };
 
 export default async function LoginPage() {
-  if (!authEnabled()) redirect("/");
   if (await isUnlocked()) redirect("/");
+  if ((await userCount()) === 0) redirect("/signup");
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
@@ -25,20 +25,20 @@ export default async function LoginPage() {
             <FlameIcon className="size-7" />
           </span>
           <h1 className="mt-4 text-xl font-semibold tracking-tight">
-            Streak is locked
+            Welcome back
           </h1>
           <p className="mt-1 text-xs text-ink-soft">
-            Enter your passcode to see today&apos;s chains.
+            Sign in to see today&apos;s chains.
           </p>
         </div>
 
         <div className="surface p-6">
-          <UnlockForm />
+          <SignInForm />
         </div>
 
         <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-ink-soft/70">
           <LockIcon className="size-3.5" />
-          A private tracker — only you have the code.
+          Your password is stored as a hash, never as plain text.
         </p>
       </div>
     </main>

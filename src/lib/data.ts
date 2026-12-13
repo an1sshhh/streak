@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { getDb } from "./db";
-import { checkins, habits, meta, type Habit } from "./db/schema";
+import { checkins, habits, type Habit } from "./db/schema";
 import { todayISO } from "./dates";
 import { computeStreakStats, longestRun, perfectDays, type StreakStats } from "./streaks";
 
@@ -25,65 +25,11 @@ export type Board = {
   summary: BoardSummary;
 };
 
-/** Three starters so a fresh install is instantly useful. */
-const DEFAULT_HABITS = [
-  {
-    name: "Smoke-free",
-    emoji: "🚭",
-    color: "rose",
-    intention: "Every day without a cigarette is a day my lungs win.",
-    sortOrder: 0,
-  },
-  {
-    name: "No-fap",
-    emoji: "🧘",
-    color: "violet",
-    intention: "Keep the energy for things that actually matter.",
-    sortOrder: 1,
-  },
-  {
-    name: "Gym",
-    emoji: "🏋️",
-    color: "emerald",
-    intention: "Show up, especially on the days you don't feel like it.",
-    sortOrder: 2,
-  },
-] as const;
-
-const SEED_KEY = "seeded_at";
-
 /**
- * Populate the three starter habits, exactly once per database — deleting all
- * of them later won't bring them back. Guarded by an advisory lock so two
- * simultaneous first requests can't double-seed.
+ * The database starts empty on purpose. Nothing is seeded: you add your own
+ * habits from the dashboard.
  */
-async function ensureSeeded(): Promise<void> {
-  const db = getDb();
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(918273645)`);
-
-    const [alreadySeeded] = await tx
-      .select({ key: meta.key })
-      .from(meta)
-      .where(eq(meta.key, SEED_KEY))
-      .limit(1);
-    if (alreadySeeded) return;
-
-    const [row] = await tx.select({ count: sql<number>`count(*)::int` }).from(habits);
-    if ((row?.count ?? 0) === 0) {
-      await tx.insert(habits).values(DEFAULT_HABITS.map((habit) => ({ ...habit })));
-    }
-
-    await tx
-      .insert(meta)
-      .values({ key: SEED_KEY, value: new Date().toISOString() })
-      .onConflictDoNothing();
-  });
-}
-
 export async function getBoard(): Promise<Board> {
-  await ensureSeeded();
-
   const db = getDb();
   const today = todayISO();
 

@@ -9,7 +9,7 @@ make it easy to see the chain you're building.
 - **Light + dark theme** — follows your system by default, remembers your choice.
 - **Fast** — Next.js App Router with server actions, no client-side data fetching.
 - **Free to host** — Neon free Postgres + Vercel Hobby (or anything that runs Next.js).
-- **Optional passcode lock** so a public URL stays yours.
+- **Your own account** — sign up once, then sign in with email + password.
 
 ## Stack
 
@@ -36,6 +36,9 @@ make it easy to see the chain you're building.
    openssl rand -hex 32   # paste into SESSION_SECRET
    ```
 
+   Keep `DATABASE_URL` in one file only. If `.env.local` also defines it, that
+   value wins over `.env`.
+
 ### Prefer to stay offline?
 
 ```bash
@@ -48,7 +51,7 @@ docker compose up -d   # local Postgres on 127.0.0.1:5432
 
 ```bash
 npm install
-npm run db:push     # creates the habits + checkins tables
+npm run db:push     # creates the users, habits and checkins tables
 ```
 
 ## 3. Run it
@@ -57,35 +60,41 @@ npm run db:push     # creates the habits + checkins tables
 npm run dev         # http://localhost:3000
 ```
 
-On first load three starter habits appear — **Smoke-free 🚭**, **No-fap 🧘** and
-**Gym 🏋️**. Rename, recolour or delete them from a habit's detail page, or add
-your own with the **New habit** card.
+Open the site. The first visit goes to **Create your account**: enter an email
+and a password (at least 8 characters). This is the only account the app will
+let you create. Later visits go to **Sign in**.
+
+The database starts empty. Add your habits with the **New habit** card. Change
+your password on the **Settings** page.
 
 ## 4. Deploy for free
 
 1. Push this folder to a GitHub repo.
 2. On [vercel.com](https://vercel.com) → **Add New → Project** → import the repo.
 3. Add the environment variables (same values as `.env.local`):
-   `DATABASE_URL`, `SESSION_SECRET`, `APP_TIMEZONE`, `APP_PASSCODE`.
-4. Deploy. Then open the site once — the first request creates the three starter
-   habits.
+   `DATABASE_URL`, `SESSION_SECRET`, `APP_TIMEZONE`.
+4. Deploy, open the site, and create your account right away.
 
-> **Lock it down:** set `APP_PASSCODE` to something long on the deployed site.
-> Without it, anyone with the URL can see and edit your streaks.
+> **Sign up early:** the first account becomes the only account. Create it as
+> soon as the site is live, so nobody else takes it.
 
 ## Environment variables
 
 | Variable         | Required | What it does                                                          |
 | ---------------- | -------- | --------------------------------------------------------------------- |
 | `DATABASE_URL`   | yes      | Postgres connection string (Neon, Supabase, local — anything).        |
-| `SESSION_SECRET` | yes      | Signs the unlock cookie. `openssl rand -hex 32`.                      |
+| `SESSION_SECRET` | yes      | Signs the sign-in cookie. `openssl rand -hex 32`.                     |
 | `APP_TIMEZONE`   | no       | IANA timezone used to decide "today". Defaults to `Asia/Kolkata`.      |
-| `APP_PASSCODE`   | no       | If set, the app is locked behind this passcode. Leave empty locally.   |
+
+The email and the password hash live in the `users` table, not in the
+environment. The password is hashed with scrypt and a random salt.
 
 ## How it works
 
 **Data model** (`src/lib/db/schema.ts`)
 
+- `users` — email and the hashed password. One row, because this is a
+  single-user app.
 - `habits` — name, emoji, colour, your "why", sort order.
 - `checkins` — one row per `(habit, day)`, where `day` is a plain `YYYY-MM-DD`
   string resolved in `APP_TIMEZONE`. Unique index on the pair, so double ticks
@@ -103,7 +112,8 @@ your own with the **New habit** card.
 
 - `toggleHabitDay` — check/uncheck any day (used by the cards **and** the
   heatmap, so you can backfill a day you forgot).
-- `createHabit` / `updateHabit` / `deleteHabit`, `saveNote`, `unlock` / `lock`.
+- `createHabit` / `updateHabit` / `deleteHabit`, `saveNote`, `signIn` / `signUp`
+  / `signOut`, `changePassword`.
 - The check button and heatmap use `useOptimistic`, so the UI reacts instantly
   and settles once the server confirms.
 
@@ -123,5 +133,6 @@ your own with the **New habit** card.
 - **Add a habit** — "New habit" card on the dashboard. Any emoji + colour.
 - **Fix a missed day** — open a habit and tap a square in the heatmap.
 - **Reflect** — the note box on a habit page stores one note per day.
-- **Turn off the lock** — remove `APP_PASSCODE` from the environment.
+- **Change your password** — the Settings page, or sign out and use the same
+  account.
 - **Different theme colours** — edit the CSS variables in `src/app/globals.css`.

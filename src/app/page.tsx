@@ -210,10 +210,6 @@ export default async function HomePage() {
             />
           </div>
         </section>
-
-        <footer className="mt-10 text-center text-[11px] text-ink-soft/60">
-          Private by default · your data lives in your own Postgres database
-        </footer>
       </main>
     </>
   );

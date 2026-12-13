@@ -56,12 +56,26 @@ export const checkins = pgTable(
   ],
 );
 
-/** Tiny key/value table so seeding only ever happens once. */
-export const meta = pgTable("meta", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
-});
+/**
+ * The account that owns the tracker. This is a single-user app, so the first
+ * account created is the only one allowed.
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Stored lowercased so sign-in is case-insensitive. */
+    email: text("email").notNull(),
+    /** `scrypt$salt$hash` — never the plain password. */
+    passwordHash: text("password_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("users_email_unique").on(table.email)],
+);
 
 export type Habit = typeof habits.$inferSelect;
 export type NewHabit = typeof habits.$inferInsert;
 export type Checkin = typeof checkins.$inferSelect;
+export type User = typeof users.$inferSelect;

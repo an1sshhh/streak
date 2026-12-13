@@ -5,10 +5,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
-  clearUnlockedCookie,
-  isPasscode,
+  clearSessionCookie,
+  createAccount,
+  currentUserId,
   isUnlocked,
-  setUnlockedCookie,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  setSessionCookie,
+  updatePassword,
+  verifyCredentials,
+  verifyUserPassword,
 } from "@/lib/auth";
 import { COLOR_KEYS } from "@/lib/colors";
 import { getDb } from "@/lib/db";
@@ -177,19 +183,82 @@ export async function saveNote(formData: FormData): Promise<void> {
   refresh(habitId);
 }
 
-export async function unlock(
+export async function signIn(
   previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const input = String(formData.get("passcode") ?? "");
-  if (!isPasscode(input)) {
-    return { error: "That's not it. Try again.", seq: previous.seq + 1 };
+  const email = String(formData.get("email") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const seq = previous.seq + 1;
+
+  const userId = await verifyCredentials(email, password);
+  if (!userId) {
+    return { error: "Email or password is not correct.", seq };
   }
-  await setUnlockedCookie();
+
+  await setSessionCookie(userId);
   redirect("/");
 }
 
-export async function lock(): Promise<void> {
-  await clearUnlockedCookie();
+export async function signUp(
+  previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const email = String(formData.get("email") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  const seq = previous.seq + 1;
+
+  if (password !== confirm) {
+    return { error: "The two passwords do not match.", seq };
+  }
+
+  const result = await createAccount(email, password);
+  if (!result.ok) return { error: result.error, seq };
+
+  const userId = await verifyCredentials(email, password);
+  if (!userId) {
+    return { error: "Account created. Sign in please.", seq };
+  }
+
+  await setSessionCookie(userId);
+  redirect("/");
+}
+
+export async function signOut(): Promise<void> {
+  await clearSessionCookie();
   redirect("/login");
+}
+
+export async function changePassword(
+  previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const seq = previous.seq + 1;
+  const userId = await currentUserId();
+  if (!userId) return { error: "Sign in first.", seq };
+
+  const current = String(formData.get("current") ?? "");
+  const next = String(formData.get("next") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (!(await verifyUserPassword(userId, current))) {
+    return { error: "The current password is not correct.", seq };
+  }
+  if (next.length < MIN_PASSWORD_LENGTH) {
+    return {
+      error: `Use at least ${MIN_PASSWORD_LENGTH} characters for the new password.`,
+      seq,
+    };
+  }
+  if (next.length > MAX_PASSWORD_LENGTH) {
+    return { error: "That password is too long.", seq };
+  }
+  if (next !== confirm) {
+    return { error: "The two new passwords do not match.", seq };
+  }
+
+  await updatePassword(userId, next);
+  revalidatePath("/settings");
+  return { ok: true, seq };
 }

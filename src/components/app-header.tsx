@@ -1,13 +1,12 @@
 import Link from "next/link";
 
-import { lock } from "@/app/actions";
-import { authEnabled } from "@/lib/auth";
-import { FlameIcon, LockIcon } from "./icons";
+import { signOut } from "@/app/actions";
+import { FlameIcon, GearIcon, LogOutIcon } from "./icons";
 import { ThemeToggle } from "./theme-toggle";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas/55 shadow-[0_1px_0_0_rgba(255,255,255,0.35)] backdrop-blur-2xl backdrop-saturate-150 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)]">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/"
@@ -27,18 +26,24 @@ export function AppHeader() {
         </Link>
 
         <div className="flex items-center gap-2">
-          {authEnabled() && (
-            <form action={lock}>
-              <button
-                type="submit"
-                aria-label="Lock the app"
-                title="Lock"
-                className="focus-ring grid size-10 place-items-center rounded-full border border-line bg-card text-ink-soft transition hover:text-ink active:scale-95"
-              >
-                <LockIcon className="size-[18px]" />
-              </button>
-            </form>
-          )}
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            title="Settings"
+            className="focus-ring grid size-10 place-items-center rounded-full border border-line bg-card text-ink-soft transition hover:text-ink active:scale-95"
+          >
+            <GearIcon className="size-[18px]" />
+          </Link>
+          <form action={signOut}>
+            <button
+              type="submit"
+              aria-label="Sign out"
+              title="Sign out"
+              className="focus-ring grid size-10 place-items-center rounded-full border border-line bg-card text-ink-soft transition hover:text-ink active:scale-95"
+            >
+              <LogOutIcon className="size-[18px]" />
+            </button>
+          </form>
           <ThemeToggle />
         </div>
       </div>

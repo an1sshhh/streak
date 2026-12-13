@@ -2,30 +2,46 @@
 
 import { useActionState } from "react";
 
-import { unlock } from "@/app/actions";
+import { signIn } from "@/app/actions";
 import { initialFormState } from "@/lib/form";
 
-export function UnlockForm() {
+const field =
+  "w-full rounded-2xl border border-line bg-card-strong px-4 py-3 text-sm outline-none transition placeholder:text-ink-soft/60 focus:border-indigo-400/60 focus:ring-4 focus:ring-indigo-500/10";
+
+export function SignInForm() {
   const [state, formAction, pending] = useActionState(
-    unlock,
+    signIn,
     initialFormState,
   );
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <label htmlFor="passcode" className="sr-only">
-        Passcode
+      <label htmlFor="email" className="sr-only">
+        Email
       </label>
       <input
-        id="passcode"
-        name="passcode"
-        type="password"
-        inputMode="text"
-        autoComplete="current-password"
+        id="email"
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
         autoFocus
         required
-        placeholder="Your passcode"
-        className="w-full rounded-2xl border border-line bg-card-strong px-4 py-3 text-center text-lg tracking-[0.3em] outline-none transition placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-soft/60 focus:border-indigo-400/60 focus:ring-4 focus:ring-indigo-500/10"
+        placeholder="you@example.com"
+        className={field}
+      />
+
+      <label htmlFor="password" className="sr-only">
+        Password
+      </label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+        placeholder="Your password"
+        className={field}
       />
 
       {state.error && (
@@ -42,7 +58,7 @@ export function UnlockForm() {
         disabled={pending}
         className="focus-ring w-full rounded-2xl bg-linear-to-r from-indigo-500 to-violet-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
       >
-        {pending ? "Checking…" : "Unlock"}
+        {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );
