@@ -1,0 +1,20 @@
+# Optional local database. You don't need this if you're using Neon —
+# it's only for running the app fully offline.
+#
+#   docker compose up -d
+#   DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/streak npm run db:push
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: streak
+    ports:
+      - "5432:5432"
+    volumes:
+      - streak-pgdata:/var/lib/postgresql/data
+
+volumes:
+  streak-pgdata:
