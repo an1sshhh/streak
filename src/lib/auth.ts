@@ -20,24 +20,31 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 200;
 const MAX_EMAIL_LENGTH = 254;
 
-function secret(): string {
+/**
+ * The cookie signing key. `null` means this server cannot sign sessions, which
+ * happens when production has no SESSION_SECRET. Pages must treat that as
+ * "not signed in" instead of crashing the whole site.
+ */
+function secret(): string | null {
   const value = process.env.SESSION_SECRET?.trim();
   if (value) return value;
 
-  // Never fall back to a known string in production: anyone with the source
-  // could sign a cookie for any account.
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "SESSION_SECRET is not set. Run `openssl rand -hex 32` and add it to the environment.",
-    );
-  }
+  // Local development only. Production must set SESSION_SECRET, because a
+  // known string would let anyone sign a cookie for any account.
+  if (process.env.NODE_ENV === "production") return null;
 
-  // Local development only.
   return "streak-local-dev-secret";
 }
 
-function sign(value: string): string {
-  return createHmac("sha256", secret()).update(value).digest("hex");
+/** True when this server can sign and read session cookies. */
+export function isSessionConfigured(): boolean {
+  return secret() !== null;
+}
+
+function sign(value: string): string | null {
+  const key = secret();
+  if (!key) return null;
+  return createHmac("sha256", key).update(value).digest("hex");
 }
 
 function equals(a: string, b: string): boolean {
@@ -167,7 +174,7 @@ export async function verifyUserPassword(
   return verifyPassword(password, user.passwordHash);
 }
 
-function sessionToken(userId: string): string {
+function sessionToken(userId: string): string | null {
   return sign(`user:${userId}`);
 }
 
@@ -185,7 +192,8 @@ export async function currentUserId(): Promise<string | null> {
 
   const userId = raw.slice(0, index);
   const signature = raw.slice(index + 1);
-  if (!equals(signature, sessionToken(userId))) return null;
+  const token = sessionToken(userId);
+  if (!token || !equals(signature, token)) return null;
 
   const db = getDb();
   const [user] = await db
@@ -211,15 +219,20 @@ export async function requireUser(): Promise<{ id: string; email: string }> {
   return account;
 }
 
-export async function setSessionCookie(userId: string): Promise<void> {
+/** Returns false when SESSION_SECRET is missing, so no cookie is set. */
+export async function setSessionCookie(userId: string): Promise<boolean> {
+  const token = sessionToken(userId);
+  if (!token) return false;
+
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, `${userId}.${sessionToken(userId)}`, {
+  jar.set(SESSION_COOKIE, `${userId}.${token}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_MAX_AGE,
   });
+  return true;
 }
 
 export async function clearSessionCookie(): Promise<void> {

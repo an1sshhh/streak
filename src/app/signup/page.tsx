@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignUpForm } from "@/components/sign-up-form";
 import { FlameIcon, LockIcon } from "@/components/icons";
-import { isUnlocked } from "@/lib/auth";
+import { isSessionConfigured, isUnlocked } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +31,13 @@ export default async function SignUpPage() {
             Your habits and streaks stay private to you.
           </p>
         </div>
+
+        {!isSessionConfigured() && (
+          <p className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-center text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
+            Server setup: SESSION_SECRET is not set. Sign-up cannot finish until
+            the owner adds it.
+          </p>
+        )}
 
         <div className="surface p-6">
           <SignUpForm />

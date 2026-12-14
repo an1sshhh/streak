@@ -234,7 +234,12 @@ export async function signIn(
     return { error: "Email or password is not correct.", seq };
   }
 
-  await setSessionCookie(userId);
+  if (!(await setSessionCookie(userId))) {
+    return {
+      error: "Sign-in is not available. The server is missing SESSION_SECRET.",
+      seq,
+    };
+  }
   redirect("/");
 }
 
@@ -259,7 +264,12 @@ export async function signUp(
     return { error: "Account created. Sign in please.", seq };
   }
 
-  await setSessionCookie(userId);
+  if (!(await setSessionCookie(userId))) {
+    return {
+      error: "Account created, but the server is missing SESSION_SECRET.",
+      seq,
+    };
+  }
   redirect("/");
 }
 
