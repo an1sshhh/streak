@@ -1,20 +1,16 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 import { AppHeader } from "@/components/app-header";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { ArrowLeftIcon } from "@/components/icons";
-import { getAccount, requireUnlocked } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Settings · Streak" };
 
 export default async function SettingsPage() {
-  await requireUnlocked();
-
-  const account = await getAccount();
-  if (!account) redirect("/login");
+  const account = await requireUser();
 
   return (
     <>

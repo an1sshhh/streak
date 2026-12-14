@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { getDb } from "./db";
-import { checkins, habits, type Habit } from "./db/schema";
+import { checkins, habits, notes, type Habit } from "./db/schema";
 import { todayISO } from "./dates";
 import { computeStreakStats, longestRun, perfectDays, type StreakStats } from "./streaks";
 
@@ -26,17 +26,17 @@ export type Board = {
 };
 
 /**
- * The database starts empty on purpose. Nothing is seeded: you add your own
- * habits from the dashboard.
+ * The database starts empty on purpose. Nothing is seeded: each account adds
+ * its own habits from the dashboard.
  */
-export async function getBoard(): Promise<Board> {
+export async function getBoard(userId: string): Promise<Board> {
   const db = getDb();
   const today = todayISO();
 
   const rows = await db
     .select()
     .from(habits)
-    .where(isNull(habits.archivedAt))
+    .where(and(eq(habits.userId, userId), isNull(habits.archivedAt)))
     .orderBy(asc(habits.sortOrder), asc(habits.createdAt));
 
   const ids = rows.map((habit) => habit.id);
@@ -86,13 +86,20 @@ export async function getBoard(): Promise<Board> {
   };
 }
 
-export async function getHabitById(id: string): Promise<HabitBoardItem | null> {
+export async function getHabitById(
+  id: string,
+  userId: string,
+): Promise<HabitBoardItem | null> {
   const db = getDb();
-  const [habit] = await db.select().from(habits).where(eq(habits.id, id)).limit(1);
+  const [habit] = await db
+    .select()
+    .from(habits)
+    .where(and(eq(habits.id, id), eq(habits.userId, userId)))
+    .limit(1);
   if (!habit) return null;
 
   const entries = await db
-    .select({ day: checkins.day, note: checkins.note })
+    .select({ day: checkins.day })
     .from(checkins)
     .where(eq(checkins.habitId, habit.id))
     .orderBy(asc(checkins.day));
@@ -109,16 +116,18 @@ export async function getHabitById(id: string): Promise<HabitBoardItem | null> {
 
 export type HabitNote = { day: string; note: string };
 
-export async function getHabitNotes(id: string): Promise<HabitNote[]> {
+export async function getHabitNotes(
+  id: string,
+  userId: string,
+): Promise<HabitNote[]> {
   const db = getDb();
-  const rows = await db
-    .select({ day: checkins.day, note: checkins.note })
-    .from(checkins)
-    .where(and(eq(checkins.habitId, id), sql`${checkins.note} is not null`))
-    .orderBy(sql`${checkins.day} desc`)
+  // The join keeps one account from reading another account's notes, even if
+  // the habit id is guessed.
+  return db
+    .select({ day: notes.day, note: notes.body })
+    .from(notes)
+    .innerJoin(habits, eq(notes.habitId, habits.id))
+    .where(and(eq(notes.habitId, id), eq(habits.userId, userId)))
+    .orderBy(desc(notes.day))
     .limit(12);
-
-  return rows
-    .filter((row): row is { day: string; note: string } => Boolean(row.note))
-    .map((row) => ({ day: row.day, note: row.note }));
 }

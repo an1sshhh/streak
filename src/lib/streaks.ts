@@ -41,12 +41,16 @@ export function computeStreakStats(
     cursor = addDays(cursor, -1);
   }
 
-  const last30 = eachDay(addDays(today, -29), today);
-  const hit30 = last30.filter((day) => done.has(day)).length;
-
   const tracked = createdAtDay
     ? Math.max(1, diffDays(createdAtDay, today) + 1)
     : Math.max(1, sorted.length);
+
+  // Only count the days the habit has existed, so a fresh habit that is 3 for 3
+  // shows 100% — not 10% because the other 27 days predate it.
+  const windowStart = addDays(today, -29);
+  const start = createdAtDay && createdAtDay > windowStart ? createdAtDay : windowStart;
+  const window = eachDay(start, today);
+  const hit30 = window.filter((day) => done.has(day)).length;
 
   return {
     currentStreak,
@@ -54,7 +58,7 @@ export function computeStreakStats(
     totalDone: sorted.length,
     doneToday,
     atRisk: currentStreak > 0 && !doneToday,
-    rate30: Math.round((hit30 / 30) * 100),
+    rate30: Math.round((hit30 / Math.max(1, window.length)) * 100),
     last7: eachDay(addDays(today, -6), today).map((day) => ({
       day,
       done: done.has(day),

@@ -8,7 +8,6 @@ import {
   clearSessionCookie,
   createAccount,
   currentUserId,
-  isUnlocked,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   setSessionCookie,
@@ -18,7 +17,7 @@ import {
 } from "@/lib/auth";
 import { COLOR_KEYS } from "@/lib/colors";
 import { getDb } from "@/lib/db";
-import { checkins, habits } from "@/lib/db/schema";
+import { checkins, habits, notes } from "@/lib/db/schema";
 import { todayISO } from "@/lib/dates";
 import type { FormState } from "@/lib/form";
 
@@ -26,13 +25,32 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-async function guard(): Promise<boolean> {
-  return isUnlocked();
+/** True for a real calendar day such as `2026-12-13` (rejects `2026-02-31`). */
+function isValidDay(value: string): boolean {
+  if (!DAY_RE.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** The signed-in account, or null. Every data action is scoped by it. */
+async function guard(): Promise<string | null> {
+  return currentUserId();
 }
 
 function refresh(habitId?: string): void {
   revalidatePath("/");
   if (habitId && UUID_RE.test(habitId)) revalidatePath(`/h/${habitId}`);
+}
+
+/** True when the habit exists and belongs to this account. */
+async function ownsHabit(habitId: string, userId: string): Promise<boolean> {
+  const [habit] = await getDb()
+    .select({ id: habits.id })
+    .from(habits)
+    .where(and(eq(habits.id, habitId), eq(habits.userId, userId)))
+    .limit(1);
+
+  return Boolean(habit);
 }
 
 function cleanEmoji(value: FormDataEntryValue | null): string {
@@ -58,20 +76,25 @@ export async function toggleHabitDay(
   habitId: string,
   day: string,
 ): Promise<{ done: boolean }> {
-  if (!(await guard())) throw new Error("Locked");
-  if (!UUID_RE.test(habitId) || !DAY_RE.test(day) || day > todayISO()) {
+  const userId = await guard();
+  if (!userId) throw new Error("Sign in first.");
+  if (!UUID_RE.test(habitId) || !isValidDay(day) || day > todayISO()) {
     return { done: false };
   }
 
   const db = getDb();
-  const existing = await db
-    .select({ id: checkins.id })
-    .from(checkins)
-    .where(and(eq(checkins.habitId, habitId), eq(checkins.day, day)))
-    .limit(1);
+  // A habit of another account (or one that was just deleted) is treated as
+  // missing: report the untouched state instead of failing on the foreign key.
+  if (!(await ownsHabit(habitId, userId))) return { done: false };
 
-  if (existing.length > 0) {
-    await db.delete(checkins).where(eq(checkins.id, existing[0].id));
+  // Delete first and look at what came back, so two quick taps cannot both
+  // see "no row" and each insert.
+  const removed = await db
+    .delete(checkins)
+    .where(and(eq(checkins.habitId, habitId), eq(checkins.day, day)))
+    .returning({ id: checkins.id });
+
+  if (removed.length > 0) {
     refresh(habitId);
     return { done: false };
   }
@@ -89,7 +112,8 @@ export async function createHabit(
   previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  if (!(await guard())) return { error: "Unlock first.", seq: previous.seq + 1 };
+  const userId = await guard();
+  if (!userId) return { error: "Sign in first.", seq: previous.seq + 1 };
 
   const name = String(formData.get("name") ?? "").trim();
   if (name.length < 2) {
@@ -102,9 +126,11 @@ export async function createHabit(
   const db = getDb();
   const [row] = await db
     .select({ next: sql<number>`coalesce(max(${habits.sortOrder}), -1) + 1` })
-    .from(habits);
+    .from(habits)
+    .where(eq(habits.userId, userId));
 
   await db.insert(habits).values({
+    userId,
     name,
     emoji: cleanEmoji(formData.get("emoji")),
     color: cleanColor(formData.get("color")),
@@ -120,7 +146,8 @@ export async function updateHabit(
   previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  if (!(await guard())) return { error: "Unlock first.", seq: previous.seq + 1 };
+  const userId = await guard();
+  if (!userId) return { error: "Sign in first.", seq: previous.seq + 1 };
 
   const id = String(formData.get("id") ?? "");
   if (!UUID_RE.test(id)) return { error: "Habit not found.", seq: previous.seq + 1 };
@@ -131,7 +158,7 @@ export async function updateHabit(
   }
 
   const db = getDb();
-  await db
+  const updated = await db
     .update(habits)
     .set({
       name,
@@ -139,45 +166,56 @@ export async function updateHabit(
       color: cleanColor(formData.get("color")),
       intention: cleanIntention(formData.get("intention")),
     })
-    .where(eq(habits.id, id));
+    .where(and(eq(habits.id, id), eq(habits.userId, userId)))
+    .returning({ id: habits.id });
+
+  if (updated.length === 0) {
+    return { error: "Habit not found.", seq: previous.seq + 1 };
+  }
 
   refresh(id);
   return { ok: true, seq: previous.seq + 1 };
 }
 
 export async function deleteHabit(formData: FormData): Promise<void> {
-  if (!(await guard())) return;
+  const userId = await guard();
+  if (!userId) return;
+
   const id = String(formData.get("id") ?? "");
   if (!UUID_RE.test(id)) return;
 
-  await getDb().delete(habits).where(eq(habits.id, id));
+  await getDb()
+    .delete(habits)
+    .where(and(eq(habits.id, id), eq(habits.userId, userId)));
   refresh(id);
   redirect("/");
 }
 
 export async function saveNote(formData: FormData): Promise<void> {
-  if (!(await guard())) return;
+  const userId = await guard();
+  if (!userId) return;
 
   const habitId = String(formData.get("habitId") ?? "");
   const day = String(formData.get("day") ?? todayISO());
   const note = String(formData.get("note") ?? "").trim().slice(0, 500);
 
-  if (!UUID_RE.test(habitId) || !DAY_RE.test(day) || day > todayISO()) return;
+  if (!UUID_RE.test(habitId) || !isValidDay(day) || day > todayISO()) return;
+  if (!(await ownsHabit(habitId, userId))) return;
 
   const db = getDb();
+  // Notes live in their own table: writing one must never tick the habit off.
   if (note) {
     await db
-      .insert(checkins)
-      .values({ habitId, day, note })
+      .insert(notes)
+      .values({ habitId, day, body: note })
       .onConflictDoUpdate({
-        target: [checkins.habitId, checkins.day],
-        set: { note },
+        target: [notes.habitId, notes.day],
+        set: { body: note },
       });
   } else {
     await db
-      .update(checkins)
-      .set({ note: null })
-      .where(and(eq(checkins.habitId, habitId), eq(checkins.day, day)));
+      .delete(notes)
+      .where(and(eq(notes.habitId, habitId), eq(notes.day, day)));
   }
 
   refresh(habitId);

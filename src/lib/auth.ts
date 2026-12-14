@@ -6,7 +6,7 @@ import {
 } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { getDb } from "./db";
 import { users } from "./db/schema";
@@ -21,11 +21,19 @@ export const MAX_PASSWORD_LENGTH = 200;
 const MAX_EMAIL_LENGTH = 254;
 
 function secret(): string {
-  return (
-    process.env.SESSION_SECRET?.trim() ||
-    // Local fallback only. Set SESSION_SECRET in production.
-    "streak-local-dev-secret"
-  );
+  const value = process.env.SESSION_SECRET?.trim();
+  if (value) return value;
+
+  // Never fall back to a known string in production: anyone with the source
+  // could sign a cookie for any account.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SECRET is not set. Run `openssl rand -hex 32` and add it to the environment.",
+    );
+  }
+
+  // Local development only.
+  return "streak-local-dev-secret";
 }
 
 function sign(value: string): string {
@@ -68,15 +76,9 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_RE.test(email);
 }
 
-export async function userCount(): Promise<number> {
-  const db = getDb();
-  const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(users);
-  return row?.count ?? 0;
-}
-
 /**
- * Create the one allowed account. Returns an error instead of throwing so the
- * sign-up form can show it.
+ * Create a new account. Anyone may sign up; the email must be unused.
+ * Returns an error instead of throwing so the sign-up form can show it.
  */
 export async function createAccount(
   email: string,
@@ -97,28 +99,17 @@ export async function createAccount(
   }
 
   const db = getDb();
-  // The lock makes the "only one account" check safe against two sign-ups
-  // that arrive at the same moment.
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(918273646)`);
+  const [created] = await db
+    .insert(users)
+    .values({ email: normalized, passwordHash: hashPassword(password) })
+    .onConflictDoNothing({ target: users.email })
+    .returning({ id: users.id });
 
-    const [row] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(users);
-    if ((row?.count ?? 0) > 0) {
-      return {
-        ok: false as const,
-        error: "An account already exists. Sign in instead.",
-      };
-    }
+  if (!created) {
+    return { ok: false, error: "That email already has an account. Sign in instead." };
+  }
 
-    await tx
-      .insert(users)
-      .values({ email: normalized, passwordHash: hashPassword(password) })
-      .onConflictDoNothing();
-
-    return { ok: true as const };
-  });
+  return { ok: true };
 }
 
 /** Returns the user id when the email and password match, else null. */
@@ -210,9 +201,14 @@ export async function isUnlocked(): Promise<boolean> {
   return (await currentUserId()) !== null;
 }
 
-/** Server-side guard used by every page that shows habit data. */
-export async function requireUnlocked(): Promise<void> {
-  if (!(await isUnlocked())) redirect("/login");
+/**
+ * Server-side guard used by every page that shows habit data. Returns the
+ * signed-in account so the page can scope its queries.
+ */
+export async function requireUser(): Promise<{ id: string; email: string }> {
+  const account = await getAccount();
+  if (!account) redirect("/login");
+  return account;
 }
 
 export async function setSessionCookie(userId: string): Promise<void> {

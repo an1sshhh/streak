@@ -1,15 +1,16 @@
 # Streak — a private habit tracker
 
-A single-user habit tracker built around three things worth protecting: staying
-smoke-free, staying off porn, and going to the gym. Tick a habit off each day and
-the streak keeps growing — miss a day and it resets. Notes, heatmaps and stats
-make it easy to see the chain you're building.
+A habit tracker built around three things worth protecting: staying smoke-free,
+staying off porn, and going to the gym. Tick a habit off each day and the streak
+keeps growing — miss a day and it resets. Notes, heatmaps and stats make it easy
+to see the chain you're building.
 
 - **Responsive** — from a 360px phone to a wide desktop.
 - **Light + dark theme** — follows your system by default, remembers your choice.
 - **Fast** — Next.js App Router with server actions, no client-side data fetching.
 - **Free to host** — Neon free Postgres + Vercel Hobby (or anything that runs Next.js).
-- **Your own account** — sign up once, then sign in with email + password.
+- **Many accounts, private data** — anyone can sign up, and each account sees
+  only its own habits and check-ins.
 
 ## Stack
 
@@ -60,9 +61,9 @@ npm run db:push     # creates the users, habits and checkins tables
 npm run dev         # http://localhost:3000
 ```
 
-Open the site. The first visit goes to **Create your account**: enter an email
-and a password (at least 8 characters). This is the only account the app will
-let you create. Later visits go to **Sign in**.
+Open the site. **Create your account**: enter an email and a password (at least
+8 characters). Anyone can register, and each account starts with an empty board.
+Later visits go to **Sign in**.
 
 The database starts empty. Add your habits with the **New habit** card. Change
 your password on the **Settings** page.
@@ -73,10 +74,7 @@ your password on the **Settings** page.
 2. On [vercel.com](https://vercel.com) → **Add New → Project** → import the repo.
 3. Add the environment variables (same values as `.env.local`):
    `DATABASE_URL`, `SESSION_SECRET`, `APP_TIMEZONE`.
-4. Deploy, open the site, and create your account right away.
-
-> **Sign up early:** the first account becomes the only account. Create it as
-> soon as the site is live, so nobody else takes it.
+4. Deploy, open the site, and create your account.
 
 ## Environment variables
 
@@ -93,12 +91,14 @@ environment. The password is hashed with scrypt and a random salt.
 
 **Data model** (`src/lib/db/schema.ts`)
 
-- `users` — email and the hashed password. One row, because this is a
-  single-user app.
-- `habits` — name, emoji, colour, your "why", sort order.
+- `users` — email and the hashed password. One row per account.
+- `habits` — name, emoji, colour, your "why", sort order, and `user_id` (the
+  owner). Deleting an account deletes its habits.
 - `checkins` — one row per `(habit, day)`, where `day` is a plain `YYYY-MM-DD`
   string resolved in `APP_TIMEZONE`. Unique index on the pair, so double ticks
   are impossible.
+- `notes` — one note per `(habit, day)`. Notes are stored apart from check-ins,
+  so writing a note never ticks the habit off by accident.
 
 **Streaks** (`src/lib/streaks.ts`)
 

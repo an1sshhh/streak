@@ -56,7 +56,7 @@ export function HabitFields({
         <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
           Icon
         </span>
-        <div className="grid grid-cols-10 gap-1.5">
+        <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
           {EMOJI_CHOICES.map((choice) => (
             <button
               key={choice}

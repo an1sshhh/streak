@@ -34,7 +34,7 @@ export function NewHabitDialog() {
       <button
         type="button"
         onClick={() => dialogRef.current?.showModal()}
-        className="surface focus-ring group flex min-h-[168px] flex-col items-center justify-center gap-2 border-dashed p-6 text-ink-soft transition hover:border-indigo-400/50 hover:text-ink active:scale-[0.99]"
+        className="surface focus-ring group flex h-full min-h-[168px] flex-col items-center justify-center gap-2 border-dashed p-6 text-ink-soft transition hover:border-indigo-400/50 hover:text-ink active:scale-[0.99]"
       >
         <span className="grid size-11 place-items-center rounded-full bg-ink/[0.05] transition group-hover:bg-indigo-500/15 group-hover:text-indigo-500 dark:bg-white/[0.07]">
           <PlusIcon className="size-5" />

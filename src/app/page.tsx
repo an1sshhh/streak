@@ -11,7 +11,7 @@ import {
   SparkleIcon,
   TrophyIcon,
 } from "@/components/icons";
-import { requireUnlocked } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { getBoard } from "@/lib/data";
 import { APP_TIMEZONE, formatLongDay } from "@/lib/dates";
 
@@ -50,9 +50,9 @@ function greeting(): string {
 }
 
 export default async function HomePage() {
-  await requireUnlocked();
+  const account = await requireUser();
 
-  const board = await getBoard();
+  const board = await getBoard(account.id);
   const { items, summary, today } = board;
   const total = items.length;
   const doneToday = items.filter((item) => item.stats.doneToday).length;
@@ -109,7 +109,8 @@ export default async function HomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card-strong/70 px-3 py-1.5 text-[11px] font-semibold">
                   <SparkleIcon className="size-3.5 text-indigo-500" />
-                  {summary.perfectThisMonth} perfect days this month
+                  {summary.perfectThisMonth} perfect day
+                  {summary.perfectThisMonth === 1 ? "" : "s"} this month
                 </span>
               </div>
             </div>
@@ -187,7 +188,7 @@ export default async function HomePage() {
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
                 <ChartIcon className="size-4 text-indigo-500" />
-                Last 12 weeks
+                Last 16 weeks
               </h2>
               <p className="mt-0.5 text-xs text-ink-soft">
                 Each square is a day — darker means more habits ticked.
@@ -207,6 +208,7 @@ export default async function HomePage() {
             <ActivityHeatmap
               daysByHabit={items.map((item) => item.days)}
               today={today}
+              weeks={16}
             />
           </div>
         </section>

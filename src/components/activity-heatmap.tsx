@@ -30,12 +30,14 @@ export function ActivityHeatmap({ daysByHabit, today, weeks = 12 }: Props) {
   const grid = buildHeatmap(counts.keys(), today, weeks);
 
   return (
-    <div className="overflow-x-auto no-scrollbar">
-      <div className="grid min-w-fit grid-flow-col grid-rows-[repeat(7,10px)] gap-[3px]">
+    <div className="mx-auto w-full max-w-md">
+      <div className="grid w-full grid-flow-col auto-cols-fr grid-rows-[repeat(7,minmax(0,1fr))] gap-[3px] sm:gap-1">
         {grid.map((week, weekIndex) =>
           week.cells.map((cell, cellIndex) => {
             if (cell.future) {
-              return <span key={cell.day} className="size-2.5" />;
+              return (
+                <span key={cell.day} className="aspect-square w-full" />
+              );
             }
             const count = counts.get(cell.day) ?? 0;
             const level = Math.min(
@@ -50,7 +52,7 @@ export function ActivityHeatmap({ daysByHabit, today, weeks = 12 }: Props) {
                   animationDelay: `${Math.min(weekIndex * 7 + cellIndex, 42) * 6}ms`,
                 }}
                 className={cn(
-                  "animate-cell size-2.5 rounded-[2px] transition-transform hover:scale-125",
+                  "animate-cell aspect-square w-full rounded-[3px] transition-transform hover:scale-110",
                   LEVELS[count === 0 ? 0 : level],
                 )}
               />

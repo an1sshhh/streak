@@ -15,7 +15,7 @@ import {
   FlameIcon,
   TrophyIcon,
 } from "@/components/icons";
-import { requireUnlocked } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { palette } from "@/lib/colors";
 import { getHabitById, getHabitNotes } from "@/lib/data";
@@ -24,13 +24,13 @@ import { formatLongDay, formatShortDay, todayISO } from "@/lib/dates";
 export const dynamic = "force-dynamic";
 
 export default async function HabitPage({ params }: PageProps<"/h/[id]">) {
-  await requireUnlocked();
+  const account = await requireUser();
 
   const { id } = await params;
-  const item = await getHabitById(id);
+  const item = await getHabitById(id, account.id);
   if (!item) notFound();
 
-  const notes = await getHabitNotes(id);
+  const notes = await getHabitNotes(id, account.id);
   const { habit, stats } = item;
   const today = todayISO();
   const accent = palette(habit.color);
@@ -227,7 +227,8 @@ export default async function HabitPage({ params }: PageProps<"/h/[id]">) {
           <div>
             <h2 className="text-sm font-semibold">Delete this habit</h2>
             <p className="mt-0.5 text-xs text-ink-soft">
-              Removes the habit and its {stats.totalDone} check-ins for good.
+              Removes the habit and its {stats.totalDone} check-in
+              {stats.totalDone === 1 ? "" : "s"} for good.
             </p>
           </div>
           <DeleteHabitForm habitId={habit.id} habitName={habit.name} />

@@ -23,7 +23,7 @@ export function HabitHeatmap({
   days,
   today,
   color,
-  weeks = 20,
+  weeks = 13,
 }: Props) {
   const accent = palette(color);
   const [optimisticDays, applyToggle] = useOptimistic(
@@ -46,47 +46,46 @@ export function HabitHeatmap({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto no-scrollbar">
-        <div className="flex min-w-fit gap-2">
-          <div className="grid grid-rows-[repeat(7,14px)] gap-1 text-[9px] font-medium text-ink-soft/60">
-            {WEEKDAY_LABELS.map((label, index) => (
-              <span key={index} className="flex items-center justify-end">
-                {label}
-              </span>
-            ))}
-          </div>
+      <div className="mx-auto flex w-full max-w-md items-stretch gap-2">
+        <div className="grid shrink-0 grid-rows-[repeat(7,minmax(0,1fr))] gap-1 text-[9px] font-medium text-ink-soft/60">
+          {WEEKDAY_LABELS.map((label, index) => (
+            <span
+              key={index}
+              className="flex items-center justify-end leading-none"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
 
-          <div className="flex flex-col gap-1">
-            <div className="grid grid-flow-col grid-rows-[repeat(7,14px)] gap-1">
-              {grid.map((week, weekIndex) =>
-                week.cells.map((cell, cellIndex) => {
-                  const delay = Math.min(weekIndex * 7 + cellIndex, 42) * 6;
-                  return cell.future ? (
-                    <span
-                      key={cell.day}
-                      className="size-3.5 rounded-[3px] border border-dashed border-line"
-                    />
-                  ) : (
-                    <button
-                      key={cell.day}
-                      type="button"
-                      onClick={() => toggle(cell.day, !cell.done)}
-                      title={`${formatShortDay(cell.day)}${cell.done ? " · done" : ""}`}
-                      aria-label={`${formatShortDay(cell.day)}: ${cell.done ? "mark as not done" : "mark as done"}`}
-                      aria-pressed={cell.done}
-                      style={{ animationDelay: `${delay}ms` }}
-                      className={cn(
-                        "animate-cell size-3.5 rounded-[3px] transition hover:scale-125 hover:ring-1 hover:ring-ink/30",
-                        cell.done
-                          ? accent.fill
-                          : "bg-ink/[0.06] dark:bg-white/[0.08]",
-                      )}
-                    />
-                  );
-                }),
-              )}
-            </div>
-          </div>
+        <div className="grid min-w-0 flex-1 grid-flow-col auto-cols-fr grid-rows-[repeat(7,minmax(0,1fr))] gap-1">
+          {grid.map((week, weekIndex) =>
+            week.cells.map((cell, cellIndex) => {
+              const delay = Math.min(weekIndex * 7 + cellIndex, 42) * 6;
+              return cell.future ? (
+                <span
+                  key={cell.day}
+                  className="aspect-square w-full rounded-[3px] border border-dashed border-line"
+                />
+              ) : (
+                <button
+                  key={cell.day}
+                  type="button"
+                  onClick={() => toggle(cell.day, !cell.done)}
+                  title={`${formatShortDay(cell.day)}${cell.done ? " · done" : ""}`}
+                  aria-label={`${formatShortDay(cell.day)}: ${cell.done ? "mark as not done" : "mark as done"}`}
+                  aria-pressed={cell.done}
+                  style={{ animationDelay: `${delay}ms` }}
+                  className={cn(
+                    "animate-cell aspect-square w-full rounded-[3px] transition hover:scale-110 hover:ring-1 hover:ring-ink/30",
+                    cell.done
+                      ? accent.fill
+                      : "bg-ink/[0.06] dark:bg-white/[0.08]",
+                  )}
+                />
+              );
+            }),
+          )}
         </div>
       </div>
 
