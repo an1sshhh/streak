@@ -1,36 +1,29 @@
 import Link from "next/link";
 
 import { signOut } from "@/app/actions";
-import { FlameIcon, GearIcon, LogOutIcon } from "./icons";
+import { ChainMarkIcon, GearIcon, LogOutIcon } from "./icons";
 import { ThemeToggle } from "./theme-toggle";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/55 shadow-[0_1px_0_0_rgba(255,255,255,0.35)] backdrop-blur-2xl backdrop-saturate-150 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)]">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-seam bg-canvas">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/"
-          className="focus-ring flex items-center gap-2.5 rounded-xl"
+          className="focus-ring flex items-center gap-2 rounded-[8px]"
         >
-          <span className="grid size-9 place-items-center rounded-2xl bg-linear-to-br from-indigo-500 via-violet-500 to-rose-500 text-white shadow-lg shadow-indigo-500/25">
-            <FlameIcon className="size-5" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[15px] font-semibold tracking-tight">
-              Streak
-            </span>
-            <span className="mt-0.5 text-[10px] font-medium tracking-[0.14em] text-ink-soft/80 uppercase">
-              habit tracker
-            </span>
+          <ChainMarkIcon className="h-5 w-auto shrink-0 text-ink" />
+          <span className="font-display text-[24px] leading-none font-extrabold">
+            Streak
           </span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Link
             href="/settings"
             aria-label="Settings"
             title="Settings"
-            className="focus-ring grid size-10 place-items-center rounded-full border border-line bg-card text-ink-soft transition hover:text-ink active:scale-95"
+            className="icon-btn"
           >
             <GearIcon className="size-[18px]" />
           </Link>
@@ -39,7 +32,7 @@ export function AppHeader() {
               type="submit"
               aria-label="Sign out"
               title="Sign out"
-              className="focus-ring grid size-10 place-items-center rounded-full border border-line bg-card text-ink-soft transition hover:text-ink active:scale-95"
+              className="icon-btn"
             >
               <LogOutIcon className="size-[18px]" />
             </button>

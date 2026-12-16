@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { updateHabit } from "@/app/actions";
 import { initialFormState } from "@/lib/form";
 import { HabitFields } from "./habit-fields";
+import { CheckIcon } from "./icons";
 
 type Props = {
   habit: {
@@ -34,20 +35,20 @@ export function EditHabitForm({ habit }: Props) {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="focus-ring rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-canvas transition hover:opacity-90 active:scale-95 disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className="btn btn-primary">
           {pending ? "Saving…" : "Save changes"}
         </button>
         {state.ok && !pending && (
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          <span
+            role="status"
+            className="notice-ok inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300"
+          >
+            <CheckIcon className="size-4" />
             Saved
           </span>
         )}
         {state.error && (
-          <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+          <span role="alert" className="notice">
             {state.error}
           </span>
         )}

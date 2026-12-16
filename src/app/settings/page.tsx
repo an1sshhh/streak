@@ -16,29 +16,32 @@ export default async function SettingsPage() {
     <>
       <AppHeader />
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-8">
         <Link
           href="/"
-          className="focus-ring inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-ink-soft transition hover:text-ink"
+          className="focus-ring inline-flex h-11 items-center gap-1.5 rounded-[8px] text-[13px] font-semibold text-ink-soft transition-colors hover:text-ink"
         >
           <ArrowLeftIcon className="size-4" />
-          Back to today
+          Today
         </Link>
 
-        <section className="surface animate-rise mt-4 p-5 sm:p-6">
-          <h1 className="text-lg font-semibold tracking-tight">Account</h1>
-          <p className="mt-0.5 text-xs text-ink-soft">
-            Signed in as{" "}
-            <span className="font-semibold text-ink">{account.email}</span>
-          </p>
-        </section>
+        <h1 className="mt-2 font-display text-[36px] leading-none font-bold">
+          Settings
+        </h1>
+        <p className="mt-3 text-[15px] break-words text-ink-soft">
+          Signed in as{" "}
+          <span className="font-semibold text-ink">{account.email}</span>
+        </p>
 
-        <section className="surface animate-rise mt-4 p-5 sm:p-6 [animation-delay:80ms]">
-          <h2 className="text-base font-semibold tracking-tight">
+        <section
+          aria-labelledby="change-password-heading"
+          className="plate mt-8 p-5 sm:p-6"
+        >
+          <h2 id="change-password-heading" className="type-h2">
             Change password
           </h2>
-          <p className="mt-0.5 mb-4 text-xs text-ink-soft">
-            The new password is saved as a hash in your database.
+          <p className="mt-1.5 mb-5 text-[13px] leading-[1.45] text-ink-soft">
+            Stored as a hash, never as plain text.
           </p>
           <ChangePasswordForm />
         </section>

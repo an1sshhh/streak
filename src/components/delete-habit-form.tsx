@@ -21,10 +21,9 @@ export function DeleteHabitForm({
       }}
     >
       <input type="hidden" name="id" value={habitId} />
-      <button
-        type="submit"
-        className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 px-4 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10 active:scale-95 dark:text-rose-400"
-      >
+      {/* Destructive, but never red: ink on a seam border, ember on hover.
+          The ember trash glyph marks it as the one dangerous control. */}
+      <button type="submit" className="btn btn-danger">
         <TrashIcon className="size-4" />
         Delete habit
       </button>

@@ -5,9 +5,6 @@ import { useActionState } from "react";
 import { signIn } from "@/app/actions";
 import { initialFormState } from "@/lib/form";
 
-const field =
-  "w-full rounded-2xl border border-line bg-card-strong px-4 py-3 text-sm outline-none transition placeholder:text-ink-soft/60 focus:border-indigo-400/60 focus:ring-4 focus:ring-indigo-500/10";
-
 export function SignInForm() {
   const [state, formAction, pending] = useActionState(
     signIn,
@@ -15,40 +12,41 @@ export function SignInForm() {
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
-      <label htmlFor="email" className="sr-only">
-        Email
-      </label>
-      <input
-        id="email"
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        autoFocus
-        required
-        placeholder="you@example.com"
-        className={field}
-      />
+    <form action={formAction} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="email" className="field-label">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoFocus
+          required
+          placeholder="you@example.com"
+          className="field"
+        />
+      </div>
 
-      <label htmlFor="password" className="sr-only">
-        Password
-      </label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-        placeholder="Your password"
-        className={field}
-      />
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="password" className="field-label">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          placeholder="Your password"
+          className="field"
+        />
+      </div>
 
       {state.error && (
-        <p
-          role="alert"
-          className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400"
-        >
+        <p role="alert" className="notice">
           {state.error}
         </p>
       )}
@@ -56,7 +54,7 @@ export function SignInForm() {
       <button
         type="submit"
         disabled={pending}
-        className="focus-ring w-full rounded-2xl bg-linear-to-r from-indigo-500 to-violet-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+        className="btn btn-primary btn-block mt-1"
       >
         {pending ? "Signing in…" : "Sign in"}
       </button>

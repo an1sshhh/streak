@@ -1,11 +1,11 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { toggleHabitDay } from "@/app/actions";
 import { cn } from "@/lib/cn";
 import { palette } from "@/lib/colors";
-import { CheckIcon } from "./icons";
+import { CheckIcon, OpenLinkIcon } from "./icons";
 
 type Props = {
   habitId: string;
@@ -16,6 +16,12 @@ type Props = {
   size?: "lg" | "sm";
 };
 
+/**
+ * The clasp. `data-clasp` + `aria-pressed` drive the chain links in the
+ * enclosing `.habit-plate` (and the dashboard hero) via CSS :has(), so the
+ * link snaps shut in the same frame as the tap. `data-touched` makes the
+ * stamp / pop animations play only after a real tap, never on page load.
+ */
 export function CheckButton({
   habitId,
   habitName,
@@ -29,9 +35,11 @@ export function CheckButton({
     (_previous: boolean, next: boolean) => next,
   );
   const [pending, startTransition] = useTransition();
+  const [touched, setTouched] = useState(false);
   const accent = palette(color);
 
   function toggle() {
+    setTouched(true);
     startTransition(async () => {
       setOptimisticDone(!optimisticDone);
       await toggleHabitDay(habitId, day);
@@ -48,25 +56,25 @@ export function CheckButton({
           ? `Mark ${habitName} as not done`
           : `Mark ${habitName} as done`
       }
+      data-clasp=""
+      data-touched={touched ? "" : undefined}
       className={cn(
-        "focus-ring relative grid shrink-0 place-items-center rounded-full border transition-all duration-300 active:scale-90",
-        size === "lg" ? "size-14" : "size-11",
+        "focus-ring relative grid shrink-0 cursor-pointer place-items-center rounded-[12px] border-[1.5px] transition-[background-color,border-color,color,transform] duration-150 active:scale-95",
+        accent.vars,
+        size === "lg" ? "size-[52px]" : "size-11",
         optimisticDone
-          ? cn("border-transparent bg-linear-to-br text-white shadow-md", accent.gradient)
-          : "border-line bg-card-strong text-ink-soft/40 hover:border-ink/20 hover:text-ink-soft",
-        pending && "opacity-90",
+          ? cn("border-transparent bg-[var(--accent)]", accent.onAccent)
+          : "border-dashed border-steel bg-transparent text-steel hover:border-solid hover:border-ink-soft hover:text-ink-soft",
+        pending && "cursor-progress",
       )}
     >
-      <CheckIcon
-        strokeWidth={3}
-        className={cn(
-          "transition-all duration-300",
-          size === "lg" ? "size-6" : "size-5",
-          optimisticDone ? "scale-100 opacity-100" : "scale-75 opacity-30",
-        )}
-      />
-      {optimisticDone && (
-        <span className="animate-pop pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/25" />
+      {optimisticDone ? (
+        <CheckIcon
+          strokeWidth={3}
+          className={size === "lg" ? "size-6" : "size-5"}
+        />
+      ) : (
+        <OpenLinkIcon className={size === "lg" ? "size-8" : "size-6"} />
       )}
     </button>
   );

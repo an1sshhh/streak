@@ -164,3 +164,64 @@ export function SparkleIcon(props: IconProps) {
     </svg>
   );
 }
+
+/**
+ * The Streak mark: two interlocked links. The left link is ember, the right
+ * one is currentColor (ink). The over/under gaps are cut with the colour in
+ * `--mark-halo` (defaults to the canvas, which is what the header sits on).
+ */
+export function ChainMarkIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 40 20"
+      fill="none"
+      strokeWidth={3}
+      strokeLinecap="round"
+      aria-hidden
+      {...props}
+    >
+      <rect x="3" y="4" width="22" height="12" rx="6" stroke="var(--ember)" />
+      <rect
+        x="15"
+        y="4"
+        width="22"
+        height="12"
+        rx="6"
+        stroke="var(--mark-halo, var(--canvas))"
+        strokeWidth={5}
+      />
+      <rect x="15" y="4" width="22" height="12" rx="6" stroke="currentColor" />
+      <path
+        d="M13 4H19A6 6 0 0 1 25 10"
+        stroke="var(--mark-halo, var(--canvas))"
+        strokeWidth={5}
+        strokeLinecap="butt"
+      />
+      <path
+        d="M13 4H19A6 6 0 0 1 25 10"
+        stroke="var(--ember)"
+        strokeLinecap="butt"
+      />
+    </svg>
+  );
+}
+
+type OpenLinkIconProps = IconProps & {
+  /** Draw a small + in the middle (the new-habit tile). */
+  plus?: boolean;
+};
+
+/** One open chain link (gap on the right): "not closed yet". */
+export function OpenLinkIcon({ plus = false, ...props }: OpenLinkIconProps) {
+  return (
+    <svg {...base} strokeWidth={2.25} {...props}>
+      <path
+        d="M8 7H16A5 5 0 0 1 16 17H8A5 5 0 0 1 8 7Z"
+        pathLength={100}
+        strokeDasharray="80 20"
+        strokeDashoffset={62}
+      />
+      {plus && <path d="M12 9.75v4.5M9.75 12h4.5" />}
+    </svg>
+  );
+}

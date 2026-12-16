@@ -14,9 +14,6 @@ type Props = {
   autoFocus?: boolean;
 };
 
-const inputClass =
-  "w-full rounded-2xl border border-line bg-card-strong px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-indigo-400/60 focus:ring-4 focus:ring-indigo-500/10";
-
 export function HabitFields({
   defaultName = "",
   defaultEmoji = "🔥",
@@ -32,14 +29,12 @@ export function HabitFields({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <input type="hidden" name="emoji" value={emoji} />
       <input type="hidden" name="color" value={color} />
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
-          Habit
-        </span>
+        <span className="field-label">Name</span>
         <input
           name="name"
           required
@@ -47,16 +42,14 @@ export function HabitFields({
           maxLength={60}
           defaultValue={defaultName}
           autoFocus={autoFocus}
-          placeholder="e.g. Walk 30 minutes"
-          className={inputClass}
+          placeholder="e.g. No smoking"
+          className="field"
         />
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
-          Icon
-        </span>
-        <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
+        <span className="field-label">Icon</span>
+        <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
           {EMOJI_CHOICES.map((choice) => (
             <button
               key={choice}
@@ -65,10 +58,10 @@ export function HabitFields({
               aria-label={`Use ${choice}`}
               aria-pressed={emoji === choice}
               className={cn(
-                "grid aspect-square place-items-center rounded-xl text-lg transition",
+                "focus-ring grid h-11 cursor-pointer place-items-center rounded-[8px] text-lg transition-colors sm:h-auto sm:aspect-square",
                 emoji === choice
-                  ? "bg-indigo-500/15 ring-2 ring-indigo-500/50"
-                  : "bg-ink/[0.04] hover:bg-ink/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]",
+                  ? "bg-plate ring-2 ring-ink"
+                  : "bg-ink/[0.05] hover:bg-ink/[0.10]",
               )}
             >
               <span aria-hidden>{choice}</span>
@@ -78,10 +71,8 @@ export function HabitFields({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
-          Accent
-        </span>
-        <div className="flex flex-wrap gap-2">
+        <span className="field-label">Colour</span>
+        <div className="grid grid-cols-8 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
           {COLOR_KEYS.map((key) => (
             <button
               key={key}
@@ -90,11 +81,10 @@ export function HabitFields({
               aria-label={PALETTE[key].label}
               aria-pressed={color === key}
               className={cn(
-                "grid size-8 place-items-center rounded-full text-white transition",
+                "focus-ring grid aspect-square w-full cursor-pointer place-items-center rounded-full sm:size-9",
                 PALETTE[key].swatch,
-                color === key
-                  ? "ring-2 ring-offset-2 ring-offset-card-strong ring-ink/40"
-                  : "opacity-80 hover:opacity-100",
+                PALETTE[key].onAccent,
+                color === key && "ring-2 ring-ink ring-offset-2 ring-offset-plate",
               )}
             >
               {color === key && <CheckIcon className="size-4" strokeWidth={3} />}
@@ -104,16 +94,16 @@ export function HabitFields({
       </div>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
-          Why it matters <span className="normal-case opacity-60">(optional)</span>
+        <span className="field-label">
+          Why it matters <span className="font-normal">(optional)</span>
         </span>
         <textarea
           name="intention"
           rows={2}
           maxLength={160}
           defaultValue={defaultIntention ?? ""}
-          placeholder="One line to remind yourself on a hard day"
-          className={cn(inputClass, "resize-none")}
+          placeholder="One line for the hard days"
+          className="field"
         />
       </label>
     </div>

@@ -1,41 +1,43 @@
+import { Chain } from "./chain";
 import { cn } from "@/lib/cn";
 import { palette } from "@/lib/colors";
 import { formatShortDay, weekdayIndex, weekdayInitial } from "@/lib/dates";
-import { CheckIcon } from "./icons";
+
+/* ------------------------------------------------------------------------
+   WeekDots: the habit card's last 7 days as a small chain.
+   ------------------------------------------------------------------------ */
 
 type Props = {
   last7: { day: string; done: boolean }[];
   today: string;
   color: string;
+  /** The habit's creation day (ISO). Days before it render as idle links. */
+  since?: string;
 };
 
-export function WeekDots({ last7, today, color }: Props) {
+export function WeekDots({ last7, today, color, since }: Props) {
   const accent = palette(color);
+  const done = last7.filter((entry) => entry.done).length;
 
   return (
-    <div className="flex items-center gap-1">
-      {last7.map(({ day, done }, index) => (
-        <span
-          key={day}
-          title={`${formatShortDay(day)}${done ? " · done" : ""}`}
-          style={done ? { animationDelay: `${index * 40}ms` } : undefined}
-          className={cn(
-            "grid size-6 place-items-center rounded-lg text-[10px] font-semibold transition-colors",
-            done && "animate-pop",
-            done
-              ? cn("text-white shadow-sm", accent.fill)
-              : day === today
-                ? "border border-dashed border-ink/25 text-ink-soft/70"
-                : "bg-ink/[0.05] text-ink-soft/60 dark:bg-white/[0.06]",
-          )}
-        >
-          {done ? (
-            <CheckIcon className="size-3" strokeWidth={3.2} />
-          ) : (
-            weekdayInitial(weekdayIndex(day))
-          )}
-        </span>
-      ))}
-    </div>
+    <Chain
+      size="sm"
+      label={`Last 7 days: ${done} of 7 done`}
+      className={cn(accent.vars, "w-[176px]")}
+      links={last7.map(({ day, done: isDone }) => ({
+        key: day,
+        state: isDone
+          ? "closed"
+          : day === today
+            ? "open"
+            : since && day < since
+              ? "idle"
+              : "broken",
+        today: day === today,
+        title: `${formatShortDay(day)}${isDone ? ", done" : ""}`,
+        label: weekdayInitial(weekdayIndex(day)),
+        strongLabel: day === today,
+      }))}
+    />
   );
 }

@@ -1,20 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Big_Shoulders } from "next/font/google";
 
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/** Stamped numerals and titles. Variable wght 100-900 + opsz 10-72. */
+const display = Big_Shoulders({
   subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-big-shoulders",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+/** Everything you read. Variable wght 100-900 + wdth 62-125. */
+const sans = Archivo({
   subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Streak — habit tracker",
+  title: "Streak",
   description:
     "A private streak tracker for the habits that matter: smoke-free, no-fap, gym.",
   applicationName: "Streak",
@@ -25,8 +31,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#06070c" },
+    { media: "(prefers-color-scheme: light)", color: "#E9ECEF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1114" },
   ],
 };
 
@@ -47,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
